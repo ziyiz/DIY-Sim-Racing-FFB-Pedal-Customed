@@ -20,7 +20,15 @@ namespace DiyFfbPedal
                     if (diff.TotalMilliseconds > ConfigSendInterval_ms)
                     {
                         IsGetConfigSendRequest[i] = false;
-                        SendConfigWithoutSaveToEEPROM(BufferConfig_st[i], (byte)i);
+                        if (BufferConfig_st[i].payloadHeader_.storeToEeprom == 1)
+                        {
+                            SendConfig(BufferConfig_st[i], (byte)i);
+                            BufferConfig_st[i].payloadHeader_.storeToEeprom = 0;
+                        }
+                        else
+                        {
+                            SendConfigWithoutSaveToEEPROM(BufferConfig_st[i], (byte)i);
+                        }
                     }
                 }
                 

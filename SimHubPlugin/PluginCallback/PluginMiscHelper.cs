@@ -18,7 +18,7 @@ namespace DiyFfbPedal
 
         unsafe private void PedalRestartAction()
         {
-            DAP_action_st tmp2;
+            DAP_action_st tmp2 = default;
             tmp2.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
             tmp2.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
             tmp2.payloadPedalAction_.triggerAbs_u8 = 0;

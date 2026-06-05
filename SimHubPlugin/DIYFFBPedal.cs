@@ -539,7 +539,7 @@ namespace DiyFfbPedal
                 // Send ABS trigger signal via serial
                 for (uint pedalIdx = 0; pedalIdx < 3; pedalIdx++)
                 {
-                    DAP_action_st tmp;
+                    DAP_action_st tmp = default;
                     tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
                     tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
                     tmp.payloadHeader_.PedalTag = (byte)pedalIdx;
@@ -905,7 +905,7 @@ namespace DiyFfbPedal
                 sendAbsSignal_local_b = true;
                 sendTcSignal_local_b = true;
                 
-                DAP_action_st tmp;
+                DAP_action_st tmp = default;
                 tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
                 tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
                 tmp.payloadPedalAction_.triggerAbs_u8 = 1;
@@ -967,7 +967,7 @@ namespace DiyFfbPedal
                 {
                     _calculations.Rudder_status = false;
                 }
-                DAP_action_st tmp;
+                DAP_action_st tmp = default;
                 tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
                 tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;                    
                 tmp.payloadPedalAction_.triggerAbs_u8 = 0;
@@ -1058,7 +1058,7 @@ namespace DiyFfbPedal
                         if (millisceonds_action > 40)
                         {
                             bool Rudder_Effect_update_b = false;
-                            DAP_action_st tmp;
+                            DAP_action_st tmp = default;
                             tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
                             tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
                             tmp.payloadPedalAction_.triggerAbs_u8 = 0;
@@ -1216,7 +1216,7 @@ namespace DiyFfbPedal
                     Rudder_brake_status = false;
                 }
                 SystemSounds.Beep.Play();
-                DAP_action_st tmp;
+                DAP_action_st tmp = default;
                 tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
                 tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
                 tmp.payloadPedalAction_.triggerAbs_u8 = 0;
@@ -1251,7 +1251,7 @@ namespace DiyFfbPedal
             if (clear_action)
             {
                 
-                DAP_action_st tmp;
+                DAP_action_st tmp = default;
                 tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
                 tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
                 tmp.payloadPedalAction_.triggerAbs_u8 = 0;

@@ -43,6 +43,7 @@ packages/
 *.nupkg
 
 ## Misc
+/_local_archive/
 SimHubPlugin/DataPluginDemo.cs
 SimHubPlugin/SettingsControlDemo.xaml.cs
 /Firmware_for_V3/SimHubPlugin/obj

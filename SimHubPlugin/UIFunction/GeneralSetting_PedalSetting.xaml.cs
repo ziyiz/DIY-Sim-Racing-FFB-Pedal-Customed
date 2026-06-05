@@ -325,6 +325,8 @@ namespace DiyFfbPedal.UIFunction
         private void CheckBox_InvertMotorDir_Checked(object sender, RoutedEventArgs e)
         {
             var tmp = dap_config_st;
+            // This parameter is consumed during startup, so persist it for the next pedal reboot.
+            tmp.payloadHeader_.storeToEeprom = 1;
             tmp.payloadPedalConfig_.invertMotorDirection_u8 = (byte)1;
             dap_config_st = tmp;
             ConfigChangedEvent(dap_config_st);
@@ -333,6 +335,8 @@ namespace DiyFfbPedal.UIFunction
         private void CheckBox_InvertMotorDir_Unchecked(object sender, RoutedEventArgs e)
         {
             var tmp = dap_config_st;
+            // This parameter is consumed during startup, so persist it for the next pedal reboot.
+            tmp.payloadHeader_.storeToEeprom = 1;
             tmp.payloadPedalConfig_.invertMotorDirection_u8 = (byte)0;
             dap_config_st = tmp;
             ConfigChangedEvent(dap_config_st);

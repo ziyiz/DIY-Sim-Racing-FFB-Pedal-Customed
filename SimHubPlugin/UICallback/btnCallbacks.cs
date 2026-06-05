@@ -291,7 +291,7 @@ namespace DiyFfbPedal
         unsafe private void btn_PedalBootMode_Click(object sender, RoutedEventArgs e)
         {
             System.Windows.MessageBox.Show("Pedal will restart into download mode, only work with V4/V5 control board(This function will support GIlphilbert board V2 in the future, but not V1.2).");
-            DAP_action_st tmp;
+            DAP_action_st tmp = default;
             tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
             tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
             tmp.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.ESP_BOOT_INTO_DOWNLOAD_MODE;
@@ -1248,7 +1248,7 @@ namespace DiyFfbPedal
 
             }
 
-            DAP_action_st tmp;
+            DAP_action_st tmp = default;
             tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
             tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
             tmp.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.PRINT_PEDAL_INFO;

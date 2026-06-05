@@ -12,27 +12,45 @@ namespace DiyFfbPedal
 {
     public partial class DIY_FFB_Pedal : IPlugin, IDataPlugin, IWPFSettingsV2
     {
+        private readonly object[] _pedalSerialWriteLocks = new object[] { new object(), new object(), new object(), new object() };
+        private readonly object _espSyncSerialWriteLock = new object();
+
+        private byte[] BuildPedalActionPacket(DAP_action_st action, byte pedalId)
+        {
+            byte[] packet = new byte[24];
+            packet[0] = STARTOFFRAMCHAR[0];
+            packet[1] = STARTOFFRAMCHAR[1];
+            packet[2] = (byte)Constants.pedalActionPayload_type;
+            packet[3] = (byte)Constants.pedalConfigPayload_version;
+            packet[4] = 0;
+            packet[5] = pedalId;
+            packet[6] = action.payloadPedalAction_.triggerAbs_u8;
+            packet[7] = action.payloadPedalAction_.system_action_u8;
+            packet[8] = action.payloadPedalAction_.startSystemIdentification_u8;
+            packet[9] = action.payloadPedalAction_.returnPedalConfig_u8;
+            packet[10] = action.payloadPedalAction_.RPM_u8;
+            packet[11] = action.payloadPedalAction_.G_value;
+            packet[12] = action.payloadPedalAction_.WS_u8;
+            packet[13] = action.payloadPedalAction_.impact_value;
+            packet[14] = action.payloadPedalAction_.Trigger_CV_1;
+            packet[15] = action.payloadPedalAction_.Trigger_CV_2;
+            packet[16] = action.payloadPedalAction_.Trigger_CV_3;
+            packet[17] = action.payloadPedalAction_.Trigger_CV_4;
+            packet[18] = action.payloadPedalAction_.Rudder_action;
+            packet[19] = action.payloadPedalAction_.Rudder_brake_action;
+
+            ushort checksum = checksumCalcArray(packet, 20);
+            packet[20] = (byte)(checksum & 0xFF);
+            packet[21] = (byte)((checksum >> 8) & 0xFF);
+            packet[22] = ENDOFFRAMCHAR[0];
+            packet[23] = ENDOFFRAMCHAR[1];
+            return packet;
+        }
+
         public void SendPedalAction(DAP_action_st action_tmp, Byte PedalID)
         {
 
-            action_tmp.payloadFooter_.enfOfFrame0_u8 = ENDOFFRAMCHAR[0];
-            action_tmp.payloadFooter_.enfOfFrame1_u8 = ENDOFFRAMCHAR[1];
-            action_tmp.payloadHeader_.startOfFrame0_u8 = STARTOFFRAMCHAR[0];
-            action_tmp.payloadHeader_.startOfFrame1_u8 = STARTOFFRAMCHAR[1];
-            action_tmp.payloadHeader_.PedalTag = PedalID;
-            action_tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
-            action_tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
-
-            byte[] newBuffer;
-            unsafe
-            {
-                DAP_action_st* v = &action_tmp;
-                byte* p = (byte*)v;
-                action_tmp.payloadFooter_.checkSum = checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalAction));
-                int length = sizeof(DAP_action_st);
-                newBuffer = new byte[length];
-                newBuffer = getBytes_Action(action_tmp);
-            }
+            byte[] newBuffer = BuildPedalActionPacket(action_tmp, PedalID);
             try
             {
                 if (Settings.Pedal_ESPNow_Sync_flag[PedalID])
@@ -46,9 +64,13 @@ namespace DiyFfbPedal
                     {
                         if (ESPsync_serialPort.IsOpen)
                         {
-                            ESPsync_serialPort.DiscardInBuffer();
-                            ESPsync_serialPort.DiscardOutBuffer();
-                            ESPsync_serialPort.Write(newBuffer, 0, newBuffer.Length);
+                            lock (_espSyncSerialWriteLock)
+                            {
+                                if (ESPsync_serialPort.IsOpen)
+                                {
+                                    ESPsync_serialPort.Write(newBuffer, 0, newBuffer.Length);
+                                }
+                            }
                         }
                     }
                 }
@@ -58,11 +80,13 @@ namespace DiyFfbPedal
                     if (_serialPort[PedalID].IsOpen)
                     {
 
-                        // clear inbuffer 
-                        _serialPort[PedalID].DiscardInBuffer();
-                        _serialPort[PedalID].DiscardOutBuffer();
-                        // send data
-                        _serialPort[PedalID].Write(newBuffer, 0, newBuffer.Length);
+                        lock (_pedalSerialWriteLocks[PedalID])
+                        {
+                            if (_serialPort[PedalID].IsOpen)
+                            {
+                                _serialPort[PedalID].Write(newBuffer, 0, newBuffer.Length);
+                            }
+                        }
                     }
                 }
             }
@@ -76,23 +100,7 @@ namespace DiyFfbPedal
         public void SendPedalActionWireless(DAP_action_st action_tmp, Byte PedalID)
         {
 
-            action_tmp.payloadFooter_.enfOfFrame0_u8 = ENDOFFRAMCHAR[0];
-            action_tmp.payloadFooter_.enfOfFrame1_u8 = ENDOFFRAMCHAR[1];
-            action_tmp.payloadHeader_.startOfFrame0_u8 = STARTOFFRAMCHAR[0];
-            action_tmp.payloadHeader_.startOfFrame1_u8 = STARTOFFRAMCHAR[1];
-            action_tmp.payloadHeader_.PedalTag = PedalID;
-            action_tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
-            action_tmp.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
-            byte[] newBuffer;
-            unsafe
-            {
-                DAP_action_st* v = &action_tmp;
-                byte* p = (byte*)v;
-                action_tmp.payloadFooter_.checkSum = checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalAction));
-                int length = sizeof(DAP_action_st);
-                newBuffer = new byte[length];
-                newBuffer = getBytes_Action(action_tmp);
-            }
+            byte[] newBuffer = BuildPedalActionPacket(action_tmp, PedalID);
 
             try
             {
@@ -105,9 +113,13 @@ namespace DiyFfbPedal
                 {
                     if (ESPsync_serialPort.IsOpen)
                     {
-                        ESPsync_serialPort.DiscardInBuffer();
-                        ESPsync_serialPort.DiscardOutBuffer();
-                        ESPsync_serialPort.Write(newBuffer, 0, newBuffer.Length);
+                        lock (_espSyncSerialWriteLock)
+                        {
+                            if (ESPsync_serialPort.IsOpen)
+                            {
+                                ESPsync_serialPort.Write(newBuffer, 0, newBuffer.Length);
+                            }
+                        }
                     }
                 }
 
