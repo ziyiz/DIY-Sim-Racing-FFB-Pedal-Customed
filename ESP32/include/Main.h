@@ -524,6 +524,38 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
   #define ESPNow_S3
 #endif
 
+#ifdef ENABLE_MCP4725_ANALOG_OUT_S3
+  #define Using_analog_output_ESP32_S3
+
+  #ifndef MCP_SDA_U8
+    #ifdef ANALOG_OUT_MCP4725_SDA_PIN_U8
+      #define MCP_SDA_U8 ANALOG_OUT_MCP4725_SDA_PIN_U8
+    #else
+      #error "MCP4725 analog output requires MCP_SDA_U8 or ANALOG_OUT_MCP4725_SDA_PIN_U8"
+    #endif
+  #endif
+
+  #ifndef MCP_SCL_U8
+    #ifdef ANALOG_OUT_MCP4725_SCL_PIN_U8
+      #define MCP_SCL_U8 ANALOG_OUT_MCP4725_SCL_PIN_U8
+    #else
+      #error "MCP4725 analog output requires MCP_SCL_U8 or ANALOG_OUT_MCP4725_SCL_PIN_U8"
+    #endif
+  #endif
+
+  #ifndef ANALOG_OUT_MCP4725_MAX_OUTPUT_FL32
+    #define ANALOG_OUT_MCP4725_MAX_OUTPUT_FL32 0.90f
+  #endif
+
+  #ifndef ANALOG_OUT_MCP4725_I2C_ADDRESS_U8
+    #define ANALOG_OUT_MCP4725_I2C_ADDRESS_U8 0x60
+  #endif
+
+  #ifndef ANALOG_OUT_MCP4725_I2C_CLOCK_U32
+    #define ANALOG_OUT_MCP4725_I2C_CLOCK_U32 400000U
+  #endif
+#endif
+
 //IRAM switch flag
 #ifdef RUN_IN_CACHE
   #define IRAM_ATTR_FLAG

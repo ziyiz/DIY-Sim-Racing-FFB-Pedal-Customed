@@ -13,6 +13,8 @@ This document records the recovery work performed on an ESP32-S3 based DIY FFB p
 - Pedal assignment persisted: brake pedal, `pedalType=1`.
 - Reverse servo direction persisted: `invertMotorDirection=1`.
 - Current plugin installed in SimHub: `C:\Program Files (x86)\SimHub\DiyFfbPedal.dll`.
+- MCP4725 analog output test firmware: `ControlBoard_V5_MCP4725_analogout`.
+- MCP4725 runtime result: initialized successfully on `SDA=11`, `SCL=12`, address `0x60`.
 
 ## Key conclusion
 
@@ -69,6 +71,61 @@ When flashing manually with separate binary images, use the ESP32-S3 layout from
 ```
 
 In this recovery, a successful firmware flash was confirmed by the pedal entering homing/self-test after power-up.
+
+## MCP4725 analog output validation
+
+An additional V5 firmware environment was added for MCP4725-based analog output:
+
+```text
+ESP32/platformio.envs/env.ControlBoard_V5_MCP4725_analogout.ini
+```
+
+Important configuration details:
+
+```text
+[env:ControlBoard_V5_MCP4725_analogout]
+PCB_VERSION=12
+ENABLE_MCP4725_ANALOG_OUT_S3
+ANALOG_OUT_MCP4725_SDA_PIN_U8=11
+ANALOG_OUT_MCP4725_SCL_PIN_U8=12
+ANALOG_OUT_MCP4725_I2C_ADDRESS_U8=0x60
+ANALOG_OUT_MCP4725_I2C_CLOCK_U32=400000U
+ANALOG_OUT_MCP4725_MAX_OUTPUT_FL32=0.90f
+```
+
+The firmware initializes MCP4725 after the USB/serial manager is ready. The runtime output maps the 16-bit joystick value to the MCP4725 12-bit DAC range and limits the output to `90%` of the MCP4725 supply voltage. Therefore, expected maximum analog output is approximately:
+
+```text
+VOUT_MAX ~= MCP4725_VCC * 0.90
+```
+
+Build command:
+
+```powershell
+cd D:\Projects\DIY-Sim-Racing-FFB-Pedal\ESP32
+pio run -e ControlBoard_V5_MCP4725_analogout
+```
+
+During validation on 2026-06-06, PlatformIO upload through the CH343 runtime port timed out after the board switched into the ESP32-S3 native USB Serial/JTAG bootloader port. The firmware was then flashed successfully with the already-built factory image:
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+python -m esptool --chip esp32s3 --port COM18 --baud 460800 write-flash -z 0x0 .pio\build\ControlBoard_V5_MCP4725_analogout\firmware.factory.bin
+```
+
+The flash write completed and verified successfully. After reset, the runtime log on `COM9` at `3000000` baud confirmed MCP4725 initialization:
+
+```text
+MCP4725 analog output initialized on SDA=11 SCL=12
+```
+
+Hardware output was then checked externally and was reported successful. The recommended field validation remains:
+
+1. Measure MCP4725 `VOUT` against `GND` before connecting any downstream analog input.
+2. Confirm output starts near `0V`.
+3. Confirm output rises smoothly with pedal input.
+4. Confirm full-scale output stays near `MCP4725_VCC * 0.90`.
+5. Confirm the downstream device's analog input voltage limit is not exceeded.
 
 ## Serial diagnosis
 
@@ -308,12 +365,14 @@ For a recovered V5 ESP32-S3 brake pedal:
 7. Install the matching `DiyFfbPedal.dll` plugin into SimHub.
 8. Restart SimHub after plugin replacement.
 9. Reset or power-cycle the pedal after changing assignment or reverse servo direction.
+10. For analog-output testing, flash `ControlBoard_V5_MCP4725_analogout` and verify MCP4725 startup logs plus `VOUT` range before connecting external equipment.
 
 ## Safety notes
 
 - Homing/self-test moves the pedal. Keep the mechanism clear before reset or power-up.
 - Reversing servo direction can significantly change homing behavior. After changing it, be ready to remove power if the pedal moves unexpectedly.
 - Do not repeatedly save live-tuning changes to EEPROM. Use EEPROM writes only for parameters that must survive reboot, such as assignment and reverse servo direction.
+- If MCP4725 is powered from `5V`, verify the I2C pull-ups do not pull ESP32-S3 `SDA/SCL` above safe logic levels. Use 3.3V pull-ups or level shifting if required.
 
 ## Useful recovery indicators
 

@@ -804,6 +804,20 @@ void setup()
   // System-Pointer auf den Manager umbiegen
   ActiveSerial = &usbManager;
 
+  #ifdef Using_analog_output_ESP32_S3
+    MCP4725_I2C.begin(MCP_SDA_U8, MCP_SCL_U8, ANALOG_OUT_MCP4725_I2C_CLOCK_U32);
+    MCP_status = dac.begin(ANALOG_OUT_MCP4725_I2C_ADDRESS_U8, &MCP4725_I2C);
+    if (MCP_status)
+    {
+      dac.setVoltage(0, false);
+      ActiveSerial->printf("MCP4725 analog output initialized on SDA=%d SCL=%d\n", MCP_SDA_U8, MCP_SCL_U8);
+    }
+    else
+    {
+      ActiveSerial->printf("MCP4725 analog output initialization failed on SDA=%d SCL=%d\n", MCP_SDA_U8, MCP_SCL_U8);
+    }
+  #endif
+
 
 
   // The queue can hold up to N state packages.
@@ -2454,7 +2468,8 @@ void IRAM_ATTR_FLAG pedalUpdateTask( void * pvParameters )
       #ifdef Using_analog_output_ESP32_S3
         if(MCP_status)
         {
-          int dac_value=(int)(joystickNormalizedToInt32*4096*0.9/10000);//limit the max to 5V*0.9=4.5V to prevent the overvolatage
+          int dac_value = (int)(((uint32_t)joystickNormalizedToUInt16 * 4095U * ANALOG_OUT_MCP4725_MAX_OUTPUT_FL32) / s_JOYSTICK_MAX_VALUE_U16);
+          dac_value = constrain(dac_value, 0, 4095);
           dac.setVoltage(dac_value, false);
         }
       #endif
